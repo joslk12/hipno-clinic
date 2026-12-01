@@ -20,4 +20,4 @@
 - [x] 3.1 `npm run typecheck`, `npm run lint` (0 errores, 2 warnings `v-html` previos), `npm test` (337 pruebas) y `npm run build`.
 - [x] 3.2 `CI=1 npx playwright test` (95 pruebas E2E).
 - [x] 3.3 `npx openspec validate sync-review-clients-from-appointments --strict` (válido).
-- [ ] 3.4 Commitear, pushear, redesplegar y verificar producción; restaurar `public/sitemap.xml` si el build lo modifica.
+- [x] 3.4 Commiteado (`274198b`), pusheado y desplegado: deploy `ready`; `POST /api/appointments` con horario inválido responde `400`, `/api/admin/review-clients` responde `401` sin sesión, `/api/appointments/slots` y `/api/blog/posts` responden `200`. `public/sitemap.xml` restaurado antes del commit.
