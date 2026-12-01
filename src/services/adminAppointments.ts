@@ -95,7 +95,7 @@ export function deleteManualSlot(slotKey: string): Promise<OkResponse> {
 
 export function listBookings(): Promise<Appointment[]> {
   return appointmentsRequest<AdminAppointmentsResponse>('/api/admin/appointments/bookings').then(
-    (response) => response.appointments
+    (response) => response.appointments.filter(appointment => new Date(appointment.slotKey) >= new Date())
   )
 }
 
