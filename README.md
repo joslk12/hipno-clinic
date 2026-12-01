@@ -139,6 +139,7 @@ Cuando el terapeuta publica disponibilidad en `/admin/citas`, `/contacto` muestr
 - Horizonte de consulta: 60 días.
 - La reserva es atómica: un índice único parcial impide que dos personas tomen el mismo `slotKey`. Si ocurre una carrera, la segunda recibe `409` y puede elegir otro horario sin perder sus datos.
 - Cancelar una cita libera el horario salvo que esté bloqueado explícitamente.
+- Al reservar se crea o completa el cliente de reseñas con el correo y el teléfono de la cita. Si el cliente ya existe, solo se rellena el contacto faltante; su nombre nunca se modifica desde la cita. La sincronización es best-effort y no revierte la reserva si falla.
 
 ### APIs de citas
 
@@ -158,7 +159,7 @@ Las reseñas ya no se aceptan desde un formulario público. Solo se pueden publi
 
 Requiere la misma sesión que `/admin/blog` (`BLOG_SESSION_SECRET`). El flujo es:
 
-1. **Nuevo cliente**: nombre y al menos un medio de contacto válido (correo y/o WhatsApp con código de país).
+1. **Nuevo cliente**: nombre y al menos un medio de contacto válido (correo y/o WhatsApp con código de país). Las citas también crean o completan clientes automáticamente; si el correo y el WhatsApp de una cita apuntan a clientes distintos, no se fusionan y el caso queda solo en el log.
 2. **Elegir cliente** y marcar los canales deseados.
 3. **ENVIAR LIGA**: se genera un token opaco de 32 bytes, se guarda solo su hash SHA-256 y se envía `/resenas?token=<token>` por Resend y/o WhatsApp Cloud API.
 4. El resultado se registra por canal. Si un proveedor falla, el registro queda `pendiente` y se puede reintentar.

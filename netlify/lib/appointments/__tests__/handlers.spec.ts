@@ -143,6 +143,57 @@ describe('handlers públicos de citas', () => {
     expect(past.status).toBe(400)
   })
 
+  it('sincroniza el cliente de reseñas después de reservar y no en un conflicto', async () => {
+    const store = createMemoryAppointmentStore({ rules: [rule()] })
+    const calls: Array<{ name: string; email: string; phone: string }> = []
+    const clientSync = {
+      async sync(contact: { name: string; email: string; phone: string }) {
+        calls.push(contact)
+        return { outcome: 'created' }
+      }
+    }
+    const handler = createCreateAppointmentHandler(deps(store, { clientSync }))
+    const input = {
+      slotKey: '2026-03-02T10:00',
+      name: ' Ana Ruiz ',
+      email: 'ANA@Example.com',
+      phone: ' 55 1234 5678 ',
+      message: 'Hola'
+    }
+
+    const created = await handler(jsonRequest('/api/appointments', 'POST', input))
+    expect(created.status).toBe(201)
+
+    const duplicate = await handler(jsonRequest('/api/appointments', 'POST', input))
+    expect(duplicate.status).toBe(409)
+
+    expect(calls).toEqual([
+      { name: 'Ana Ruiz', email: 'ana@example.com', phone: '55 1234 5678' }
+    ])
+  })
+
+  it('no revierte la cita si falla la sincronización del cliente', async () => {
+    const store = createMemoryAppointmentStore({ rules: [rule()] })
+    const clientSync = {
+      async sync() {
+        throw new Error('clientes caídos')
+      }
+    }
+    const handler = createCreateAppointmentHandler(deps(store, { clientSync }))
+    const response = await handler(
+      jsonRequest('/api/appointments', 'POST', {
+        slotKey: '2026-03-02T10:00',
+        name: 'Ana Ruiz',
+        email: 'ana@example.com',
+        phone: '5512345678',
+        message: ''
+      })
+    )
+
+    expect(response.status).toBe(201)
+    expect(await store.listAppointments()).toHaveLength(1)
+  })
+
   it('no revierte la cita cuando el notificador lanza un error', async () => {
     const store = createMemoryAppointmentStore({ rules: [rule()] })
     const failingNotifier: AppointmentNotifier = {

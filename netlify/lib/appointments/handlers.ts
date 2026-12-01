@@ -29,6 +29,14 @@ import {
   validateSlotQuery
 } from './validation'
 
+export interface AppointmentClientSync {
+  sync(contact: {
+    name: string
+    email: string
+    phone: string
+  }): Promise<{ outcome?: string } | void>
+}
+
 export interface AppointmentHandlerDeps {
   store: AppointmentStore
   now?: () => Date
@@ -36,6 +44,7 @@ export interface AppointmentHandlerDeps {
   sessionSecret?: string
   timeZone?: string
   notifier?: AppointmentNotifier
+  clientSync?: AppointmentClientSync
   databaseConfigured?: boolean
   horizonDays?: number
 }
@@ -189,6 +198,25 @@ export function createCreateAppointmentHandler(deps: AppointmentHandlerDeps) {
       const created = await deps.store.reserveAppointment(appointment)
       if (!created) {
         return publicErrorResponse(409, 'El horario ya está reservado. Elige otro.')
+      }
+
+      // El cliente de reseñas se sincroniza después de reservar y es best-effort:
+      // nunca revierte la cita ni cambia la respuesta pública.
+      if (deps.clientSync) {
+        try {
+          const result = await deps.clientSync.sync({
+            name: created.name,
+            email: created.email,
+            phone: created.phone
+          })
+          if (result?.outcome === 'ambiguous') {
+            console.warn(
+              'appointment client sync skipped: contact matches more than one client'
+            )
+          }
+        } catch (error) {
+          logError('appointment client sync error', error)
+        }
       }
 
       let notification: AppointmentNotification
